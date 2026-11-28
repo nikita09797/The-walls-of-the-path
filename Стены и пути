@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Стены и пути</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap');
+
+:root{--blue:#38a5ff;--red:#ff5573}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden!important}
+body{font-family:Nunito,sans-serif;color:white;background:#10152c}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+/* МЕНЮ */
+#menu{position:fixed;inset:0;width:100%;height:100dvh;display:flex;align-items:center;justify-content:center;padding:15px;overflow:hidden}
+#menuCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.menu-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#0b1228df,#10152c88 55%,#0b1228df)}
+.menu-content{z-index:2;width:min(950px,100%);max-height:100%;display:grid;grid-template-columns:1fr 390px;gap:25px;align-items:center}
+.hero h1{font-size:clamp(42px,7vw,76px);line-height:.95;letter-spacing:-3px;margin:15px 0;font-weight:900;text-shadow:0 5px 25px #0009}
+.hero h1 span{background:linear-gradient(90deg,#52baff,#a28aff,#ff7297);-webkit-background-clip:text;color:transparent}
+.logo{display:inline-block;padding:9px 16px;border-radius:30px;background:#ffffff18;border:1px solid #ffffff30;font-size:12px;letter-spacing:2px;font-weight:900;backdrop-filter:blur(8px)}
+.subtitle{color:#d0d9f4;font-size:16px;max-width:440px;line-height:1.5}
+.menu-card{padding:25px;border-radius:25px;background:#151e3be8;border:1px solid #ffffff35;box-shadow:0 25px 80px #0008;backdrop-filter:blur(18px)}
+.menu-card h2{margin:0 0 5px;font-size:26px}
+.menu-card p{color:#b4c1e3;margin:0 0 15px;font-size:14px}
+.mode-btn,.utility-btn{width:100%;border:1px solid #ffffff25;border-radius:15px;background:#ffffff0d;color:white;padding:13px;margin:6px 0;display:flex;align-items:center;gap:13px;text-align:left;transition:.2s}
+.mode-btn:hover,.utility-btn:hover{transform:translateY(-2px);background:#ffffff20;border-color:#83bdff}
+.mode-icon{width:42px;height:42px;border-radius:13px;background:#ffffff16;display:grid;place-items:center;font-size:22px;flex-shrink:0}
+.mode-btn strong,.utility-btn strong{display:block;font-size:15px}
+.mode-btn small,.utility-btn small{display:block;color:#b1bfdf;font-size:12px}
+.utility-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.utility-btn{justify-content:center;text-align:center;display:block;padding:12px 5px}
+.selected-difficulty{color:#8dcaff;font-size:12px;margin-top:12px;text-align:center}
+.rules{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.rules span{font-size:11px;color:#c5d0ed;background:#ffffff12;padding:7px 10px;border-radius:20px}
+
+/* ОБЩИЕ ОКНА */
+.modal{display:none;position:fixed;inset:0;z-index:20;background:#050a1be8;backdrop-filter:blur(9px);align-items:center;justify-content:center;padding:16px}
+.modal-card{width:min(520px,100%);max-height:90dvh;overflow:auto;background:#202b4d;border:1px solid #ffffff30;border-radius:23px;padding:24px;box-shadow:0 25px 80px #0009}
+.modal-card h2{margin:0 0 12px}
+.modal-card p,.modal-card li{color:#d0d9f0;line-height:1.5;font-size:14px}
+.modal-card h3{font-size:15px;margin:18px 0 5px}
+.modal-actions{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+.primary-btn,.secondary-btn{border:0;border-radius:13px;padding:12px 18px;font-weight:900;color:white}
+.primary-btn{background:linear-gradient(100deg,#318ef5,#7869ee)}
+.secondary-btn{background:#ffffff18;border:1px solid #ffffff25}
+.primary-btn:disabled{opacity:.4;cursor:not-allowed}
+.setting{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #ffffff18;color:#e7edff;gap:12px}
+.setting small{display:block;color:#aab8d9}
+.toggle{width:48px;height:27px;border:0;border-radius:30px;background:#59627b;position:relative;flex-shrink:0}
+.toggle::after{content:"";position:absolute;width:19px;height:19px;top:4px;left:4px;background:white;border-radius:50%;transition:.2s}
+.toggle.on{background:#318ff0}
+.toggle.on::after{left:25px}
+.text-link{display:block;width:100%;padding:13px;margin:7px 0;border:1px solid #ffffff25;border-radius:13px;background:#ffffff0d;color:white;text-align:left}
+.text-link:hover{background:#ffffff20}
+.consent-check{display:flex;gap:11px;align-items:flex-start;padding:13px;margin:9px 0;border-radius:13px;background:#ffffff0c;border:1px solid #ffffff1c;color:#e7edff;font-size:14px;line-height:1.4}
+.consent-check input{width:19px;height:19px;flex-shrink:0;margin-top:1px;accent-color:#438fff}
+.consent-note{font-size:12px!important;color:#aebcdd!important}
+
+/* ИГРА */
+#game{display:none;position:fixed;inset:0;height:100dvh;overflow:hidden;padding:10px}
+.game-wrap{width:min(850px,100%);height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.game-logo{font-size:22px;font-weight:900}
+.game-logo span{color:#72baff}
+.small-btn{border:1px solid #ffffff30;background:#34466f;color:white;border-radius:12px;padding:10px 13px;font-weight:900}
+.status{text-align:center;padding:10px;border:1px solid #ffffff18;background:#ffffff0b;border-radius:14px;margin-bottom:9px;font-weight:800}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:9px}
+.player{padding:10px 13px;border-radius:15px;background:#ffffff0c;border:1px solid #ffffff18;display:flex;align-items:center;gap:10px;opacity:.6}
+.player.active{opacity:1;border-color:#ffffff75;background:#ffffff18}
+.player-dot{width:17px;height:17px;border-radius:50%}
+.player.red .player-dot{background:var(--red);box-shadow:0 0 12px var(--red)}
+.player.blue .player-dot{background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.player small{display:block;color:#b5c1df}
+.board-shell{background:linear-gradient(145deg,#222d50,#151d39);border:1px solid #ffffff20;padding:clamp(7px,2vw,17px);border-radius:22px;box-shadow:0 25px 70px #0005;flex-shrink:1;min-height:0;display:flex;justify-content:center;align-items:center}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr) 10px);grid-template-rows:repeat(6,minmax(0,1fr) 10px);width:min(100%,calc((100dvh - 220px)*1.12));max-height:calc(100dvh - 220px);aspect-ratio:1.12;margin:auto}
+.cell{background:linear-gradient(145deg,#34466e,#29385c);border:1px solid #52658c;border-radius:7px;display:grid;place-items:center;cursor:pointer;min-width:0;min-height:0}
+.cell:hover{background:#415b8a}
+.token{width:65%;height:65%;max-width:43px;max-height:43px;border-radius:50%;box-shadow:inset -5px -6px 9px #0004,0 4px 12px #0005}
+.token.red{background:radial-gradient(circle at 30% 25%,#ffb0bd,#ff4f70 55%,#c9234c)}
+.token.blue{background:radial-gradient(circle at 30% 25%,#b4eaff,#36a8ff 55%,#1764cb)}
+.edge{cursor:pointer;position:relative;border-radius:5px;z-index:3}
+.edge:hover{background:#ffffff40}
+.edge.wall{background:linear-gradient(180deg,#fff2a6,#ffbd38 40%,#ed781c);border:1px solid #fff0a0;box-shadow:0 0 6px #ffd65c,0 0 15px #ff9f28,inset 0 1px 3px #fff8c7;transform:scaleX(1.4)}
+.edge.h.wall{background:linear-gradient(90deg,#fff2a6,#ffbd38 40%,#ed781c);border:1px solid #fff0a0;box-shadow:0 0 6px #ffd65c,0 0 15px #ff9f28,inset 0 1px 3px #fff8c7;transform:scaleY(1.4)}
+.board-help{text-align:center;color:#aab8d9;font-size:12px;margin-top:9px}
+.bottom-info{display:flex;justify-content:space-between;color:#aebbdc;font-size:12px;margin-top:9px}
+.win-overlay{position:fixed;inset:0;background:#080d20df;display:none;align-items:center;justify-content:center;padding:20px;z-index:10;backdrop-filter:blur(8px)}
+.win-card{text-align:center;background:#202b4d;border:1px solid #ffffff30;border-radius:25px;padding:30px;width:min(390px,100%)}
+.win-card h2{font-size:27px}
+.win-card p{color:#b9c5e5}
+
+@media(max-width:700px){
+.menu-content{display:flex;flex-direction:column;justify-content:center;gap:12px}
+.hero{text-align:center}
+.hero h1{font-size:clamp(35px,10vw,55px);margin:8px}
+.subtitle{font-size:12px;margin:auto}
+.menu-card{width:min(100%,400px);padding:15px}
+.menu-card h2{font-size:21px}
+.menu-card p{font-size:12px;margin-bottom:8px}
+.mode-btn{padding:9px;margin:4px 0}
+.mode-icon{width:36px;height:36px}
+.rules{justify-content:center;margin-top:8px}
+#game{padding:7px}
+.game-logo{font-size:18px}
+.board{width:min(100%,calc((100dvh - 205px)*1.12));max-height:calc(100dvh - 205px);grid-template-columns:repeat(7,minmax(0,1fr) 8px);grid-template-rows:repeat(6,minmax(0,1fr) 8px)}
+.player{padding:8px}
+.status{font-size:12px}
+}
+@media(max-height:650px){
+.menu-content{gap:7px}
+.hero h1{font-size:35px;margin:6px}
+.subtitle{font-size:11px}
+.menu-card{padding:11px}
+.mode-btn{padding:7px;margin:3px 0}
+.rules{margin-top:5px}
+}
+</style>
+</head>
+<body>
+
+<section id="menu">
+<canvas id="menuCanvas"></canvas>
+<div class="menu-shade"></div>
+<div class="menu-content">
+<div class="hero">
+<div class="logo">✦ СТРАТЕГИЧЕСКАЯ ИГРА</div>
+<h1>СТЕНЫ<br><span>И ПУТИ</span></h1>
+<p class="subtitle">Построй стены, найди маршрут и опереди соперника. На фоне два бота сражаются в автоматической партии!</p>
+<div class="rules">
+<span>🔵 Синий идёт влево</span>
+<span>🔴 Красный идёт вправо</span>
+<span>🧱 Строй стены</span>
+</div>
+</div>
+<div class="menu-card">
+<h2>Начать игру</h2>
+<p>Выбери режим сражения</p>
+<button class="mode-btn" onclick="requestStart('solo')">
+<div class="mode-icon">🤖</div>
+<div><strong>Играть с ботом</strong><small>Ты — синий, бот — красный</small></div>
+</button>
+<button class="mode-btn" onclick="requestStart('duo')">
+<div class="mode-icon">👥</div>
+<div><strong>Играть вдвоём</strong><small>Два игрока на одном устройстве</small></div>
+</button>
+<div class="utility-row">
+<button class="utility-btn" onclick="changeDifficulty()">
+<strong>🎯 Сложность</strong><small id="difficultyLabel">Средняя</small>
+</button>
+<button class="utility-btn" onclick="openSettings()">
+<strong>⚙️ Настройки</strong><small>Параметры игры</small>
+</button>
+</div>
+<div class="selected-difficulty" id="difficultyInfo">Бот использует 180 стратегий</div>
+</div>
+</div>
+</section>
+
+<!-- НАСТРОЙКИ -->
+<div class="modal" id="settingsModal">
+<div class="modal-card">
+<h2>⚙️ Настройки</h2>
+<div class="setting">
+<div><strong>Анимации</strong><small>Движение фона и эффекты</small></div>
+<button class="toggle on" id="animationToggle" onclick="toggleSetting('animations')"></button>
+</div>
+<div class="setting">
+<div><strong>Подсказки</strong><small>Подсказки на игровом поле</small></div>
+<button class="toggle on" id="hintsToggle" onclick="toggleSetting('hints')"></button>
+</div>
+<h3>Информация</h3>
+<button class="text-link" onclick="showLegal('privacy')">🔒 Политика конфиденциальности</button>
+<button class="text-link" onclick="showLegal('terms')">📄 Условия пользования</button>
+<button class="text-link" onclick="resetConsent()">↩ Сбросить согласие</button>
+<div class="modal-actions">
+<button class="primary-btn" onclick="closeSettings()">Готово</button>
+</div>
+</div>
+</div>
+
+<!-- ПРОСМОТР ДОКУМЕНТОВ -->
+<div class="modal" id="legalModal">
+<div class="modal-card">
+<h2 id="legalTitle">Информация</h2>
+<div id="legalText"></div>
+<div class="modal-actions">
+<button class="primary-btn" onclick="closeLegal()">Назад</button>
+</div>
+</div>
+</div>
+
+<!-- СОГЛАСИЕ ПЕРЕД ПЕРВОЙ ИГРОЙ -->
+<div class="modal" id="consentModal">
+<div class="modal-card">
+<h2>Перед началом игры</h2>
+<p>Пожалуйста, ознакомься с информацией ниже. Чтобы продолжить, необходимо отдельно подтвердить согласие с обоими документами.</p>
+<button class="text-link" onclick="showLegal('privacy')">🔒 Прочитать политику конфиденциальности</button>
+<button class="text-link" onclick="showLegal('terms')">📄 Прочитать условия пользования</button>
+<label class="consent-check">
+<input type="checkbox" id="privacyCheck" onchange="updateConsentButton()">
+<span>Я ознакомился(лась) с политикой конфиденциальности и понимаю, как обрабатываются данные в этой игре.</span>
+</label>
+<label class="consent-check">
+<input type="checkbox" id="termsCheck" onchange="updateConsentButton()">
+<span>Я ознакомился(лась) с условиями пользования и принимаю их.</span>
+</label>
+<p class="consent-note">Игра сохраняет отметку о согласии в локальном хранилище этого браузера. В текущей версии игра не отправляет игровые данные на сервер.</p>
+<div class="modal-actions">
+<button class="primary-btn" id="acceptButton" disabled onclick="acceptAndStart()">Принимаю и начать игру</button>
+<button class="secondary-btn" onclick="closeConsent()">Отмена</button>
+</div>
+</div>
+</div>
+
+<!-- ИГРА -->
+<section id="game">
+<div class="game-wrap">
+<div class="topbar">
+<div class="game-logo">СТЕНЫ <span>И ПУТИ</span></div>
+<div id="endButtons" style="display:none;gap:7px">
+<button class="small-btn" onclick="restartGame()">🔄 Заново</button>
+<button class="small-btn" onclick="goMenu()">🏠 Меню</button>
+</div>
+</div>
+<div class="status" id="status">Начинаем игру...</div>
+<div class="players">
+<div class="player blue" id="bluePlayer">
+<div class="player-dot"></div>
+<div><strong>Синий игрок</strong><small id="blueLabel">Ты</small></div>
+</div>
+<div class="player red" id="redPlayer">
+<div class="player-dot"></div>
+<div><strong>Красный игрок</strong><small id="redLabel">Бот</small></div>
+</div>
+</div>
+<div class="board-shell">
+<div>
+<div class="board" id="board"></div>
+<div class="board-help" id="boardHelp">Нажми на соседнюю клетку для хода или на промежуток для стены</div>
+</div>
+</div>
+<div class="bottom-info">
+<span>🧱 Стена ставится одним нажатием</span>
+<strong id="turnText">Ход синих</strong>
+</div>
+</div>
+</section>
+
+<div class="win-overlay" id="winOverlay">
+<div class="win-card">
+<div style="font-size:48px" id="winEmoji">🏆</div>
+<h2 id="winTitle">Победа!</h2>
+<p id="winMessage">Ты добрался до цели.</p>
+<button class="primary-btn" onclick="restartGame()">🔄 Играть ещё раз</button>
+<button class="small-btn" style="margin-left:7px" onclick="goMenu()">🏠 Меню</button>
+</div>
+</div>
+
+<script>
+/* ТЕКСТЫ ДОКУМЕНТОВ */
+const legalContent={
+privacy:{
+title:'Политика конфиденциальности',
+html:`
+<p><strong>Последнее обновление: 28 ноября 2026 года</strong></p>
+<h3>1. Общая информация</h3>
+<p>«Стены и пути» — браузерная игра. Эта версия предназначена для локальной игры в браузере.</p>
+<h3>2. Какие данные обрабатываются</h3>
+<p>Игра не запрашивает имя, адрес электронной почты, номер телефона, геолокацию или другие личные сведения. Игровые ходы обрабатываются непосредственно в браузере.</p>
+<h3>3. Локальное хранение</h3>
+<p>В браузере может сохраняться отметка о принятии политики конфиденциальности и условий пользования. Она нужна, чтобы не показывать окно согласия при каждом запуске.</p>
+<h3>4. Передача данных</h3>
+<p>В текущей версии игра не отправляет игровые ходы или сведения о пользователе на сервер и не содержит встроенной регистрации или игрового аккаунта.</p>
+<h3>5. Сторонние сервисы</h3>
+<p>Страница может загружать шрифт Nunito с Google Fonts. При такой загрузке браузер обращается к серверам поставщика шрифта, и к ним могут передаваться технические сведения, необходимые для соединения.</p>
+<h3>6. Удаление локальной отметки</h3>
+<p>Отметку о согласии можно сбросить в настройках игры. Также можно очистить данные сайта в настройках браузера.</p>
+<h3>7. Изменения</h3>
+<p>Если в игру будут добавлены аккаунты, аналитика, реклама, онлайн-функции или передача данных, эта политика должна быть обновлена до запуска таких функций.</p>
+<h3>8. Контакты</h3>
+<p>В этой версии отдельный канал поддержки не предусмотрен.</p>
+`
+},
+terms:{
+title:'Условия пользования',
+html:`
+<p><strong>Последнее обновление: 28 ноября 2026 года</strong></p>
+<h3>1. Принятие условий</h3>
+<p>Используя игру «Стены и пути», пользователь подтверждает, что ознакомился с этими условиями и принимает их.</p>
+<h3>2. Правила игры</h3>
+<p>Игра предоставляется для развлечения. Синий игрок стремится достичь левого края поля, красный — правого. Игроки могут перемещать свои фишки и устанавливать стены при условии, что путь к цели остаётся возможным для обоих игроков.</p>
+<h3>3. Допустимое использование</h3>
+<p>Пользователь обязуется не пытаться нарушать работу страницы, внедрять вредоносный код или использовать игру для незаконных целей.</p>
+<h3>4. Доступность и изменения</h3>
+<p>Игра предоставляется в текущем виде. Её функции, правила и оформление могут изменяться. Разработчик может исправлять ошибки и выпускать обновления.</p>
+<h3>5. Отказ от гарантий</h3>
+<p>Не гарантируется бесперебойная работа игры на каждом устройстве и в каждом браузере. Игра предназначена для развлечения и не является профессиональным сервисом.</p>
+<h3>6. Ответственность</h3>
+<p>В пределах, допускаемых применимым законодательством, разработчик не отвечает за косвенные убытки, связанные с использованием или невозможностью использования игры. Ничто в этих условиях не ограничивает права потребителей, которые не могут быть ограничены законом.</p>
+<h3>7. Конфиденциальность</h3>
+<p>Обработка данных описана в отдельной политике конфиденциальности. В текущей версии отметка согласия хранится локально в браузере.</p>
+<h3>8. Применимое законодательство</h3>
+<p>Эти условия применяются с учётом обязательных норм законодательства, применимого к пользователю и оператору игры.</p>
+`
+}
+};
+
+function showLegal(which){
+const doc=legalContent[which];
+document.getElementById('legalTitle').textContent=doc.title;
+document.getElementById('legalText').innerHTML=doc.html;
+document.getElementById('legalModal').style.display='flex';
+}
+function closeLegal(){document.getElementById('legalModal').style.display='none'}
+
+/* СОГЛАСИЕ */
+let pendingMode=null;
+const CONSENT_KEY='walls_paths_consent_v1';
+
+function hasConsent(){
+try{return localStorage.getItem(CONSENT_KEY)==='accepted'}catch(e){return false}
+}
+function requestStart(mode){
+pendingMode=mode;
+if(hasConsent()){startGame(mode);return}
+document.getElementById('privacyCheck').checked=false;
+document.getElementById('termsCheck').checked=false;
+updateConsentButton();
+document.getElementById('consentModal').style.display='flex';
+}
+function updateConsentButton(){
+const ready=document.getElementById('privacyCheck').checked&&document.getElementById('termsCheck').checked;
+document.getElementById('acceptButton').disabled=!ready;
+}
+function acceptAndStart(){
+if(!document.getElementById('privacyCheck').checked||!document.getElementById('termsCheck').checked)return;
+try{localStorage.setItem(CONSENT_KEY,'accepted')}catch(e){}
+document.getElementById('consentModal').style.display='none';
+if(pendingMode)startGame(pendingMode);
+}
+function closeConsent(){
+document.getElementById('consentModal').style.display='none';
+pendingMode=null;
+}
+
+/* НАСТРОЙКИ */
+const settings={animations:true,hints:true};
+function openSettings(){document.getElementById('settingsModal').style.display='flex'}
+function closeSettings(){document.getElementById('settingsModal').style.display='none'}
+function toggleSetting(name){
+settings[name]=!settings[name];
+const id=name==='animations'?'animationToggle':'hintsToggle';
+document.getElementById(id).classList.toggle('on',settings[name]);
+if(name==='hints')document.getElementById('boardHelp').style.display=settings.hints?'block':'none';
+if(name==='animations')document.getElementById('menuCanvas').style.opacity=settings.animations?'1':'0';
+}
+function changeDifficulty(){
+difficultyIndex=(difficultyIndex+1)%difficulties.length;
+const d=difficulties[difficultyIndex];
+document.getElementById('difficultyLabel').textContent=d.name;
+document.getElementById('difficultyInfo').textContent='Бот использует '+d.strategies+' стратегий';
+}
+
+/* СЛОЖНОСТЬ БОТА */
+const difficulties=[
+{name:'Лёгкая',strategies:60,wallChance:.55,noise:2.5,wallThreshold:.5},
+{name:'Средняя',strategies:180,wallChance:.70,noise:1.0,wallThreshold:.2},
+{name:'Сложная',strategies:300,wallChance:.82,noise:.15,wallThreshold:0}
+];
+let difficultyIndex=1;
+
+/* ИГРОВАЯ ЛОГИКА */
+const ROWS=6,COLS=7;
+let blue,red,walls,turn,winner,gameMode;
+let botBusy=false,botTimer=null;
+const boardEl=document.getElementById('board');
+const statusEl=document.getElementById('status');
+
+function startGame(mode){
+gameMode=mode;
+document.getElementById('menu').style.display='none';
+document.getElementById('game').style.display='block';
+document.getElementById('blueLabel').textContent=mode==='solo'?'Ты':'Игрок 1';
+document.getElementById('redLabel').textContent=mode==='solo'?'Бот':'Игрок 2';
+restartGame();
+}
+function goMenu(){
+clearTimeout(botTimer);botBusy=false;
+document.getElementById('game').style.display='none';
+document.getElementById('menu').style.display='flex';
+document.getElementById('winOverlay').style.display='none';
+}
+function restartGame(){
+clearTimeout(botTimer);
+blue={r:Math.floor(ROWS/2),c:COLS-1};
+red={r:Math.floor(ROWS/2),c:0};
+walls=new Set();winner=null;botBusy=false;
+turn=Math.random()<.5?'blue':'red';
+document.getElementById('winOverlay').style.display='none';
+document.getElementById('endButtons').style.display='none';
+draw();
+if(turn==='blue')statusEl.textContent='🔵 Ты ходишь первым!';
+else{
+statusEl.textContent=gameMode==='solo'?'🤖 Бот ходит первым!':'🔴 Красный игрок ходит первым!';
+if(gameMode==='solo'){botBusy=true;botTimer=setTimeout(botMove,120)}
+}
+}
+function edgeKey(type,r,c){return type+'-'+r+'-'+c}
+function hasWall(type,r,c){return walls.has(edgeKey(type,r,c))}
+function blocked(r1,c1,r2,c2){
+if(r1===r2)return hasWall('V',r1,Math.min(c1,c2));
+return hasWall('H',Math.min(r1,r2),c1);
+}
+function neighbors(pos){
+const out=[];
+for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+const r=pos.r+dr,c=pos.c+dc;
+if(r>=0&&r<ROWS&&c>=0&&c<COLS&&!blocked(pos.r,pos.c,r,c))out.push({r,c});
+}
+return out;
+}
+
+/* УСКОРЕННЫЙ ПОИСК ПУТИ: без shift() */
+function distanceToGoal(pos,goal){
+const queue=[{r:pos.r,c:pos.c,d:0}];
+const seen=new Uint8Array(ROWS*COLS);
+seen[pos.r*COLS+pos.c]=1;
+let head=0;
+
+while(head<queue.length){
+const p=queue[head++];
+if((goal==='left'&&p.c===0)||(goal==='right'&&p.c===COLS-1))return p.d;
+
+const next=[
+[p.r+1,p.c],[p.r-1,p.c],[p.r,p.c+1],[p.r,p.c-1]
+];
+for(const [r,c] of next){
+if(r<0||r>=ROWS||c<0||c>=COLS)continue;
+const id=r*COLS+c;
+if(seen[id]||blocked(p.r,p.c,r,c))continue;
+seen[id]=1;
+queue.push({r,c,d:p.d+1});
+}
+}
+return 999;
+}
+function hasRoute(pos,goal){return distanceToGoal(pos,goal)<999}
+
+function draw(){
+boardEl.innerHTML='';
+for(let r=0;r<ROWS;r++){
+for(let c=0;c<COLS;c++){
+const cell=document.createElement('div');
+cell.className='cell';
+cell.style.gridRow=String(r*2+1);
+cell.style.gridColumn=String(c*2+1);
+cell.onclick=()=>cellClick(r,c);
+if(blue.r===r&&blue.c===c){
+const t=document.createElement('div');t.className='token blue';cell.appendChild(t);
+}else if(red.r===r&&red.c===c){
+const t=document.createElement('div');t.className='token red';cell.appendChild(t);
+}
+boardEl.appendChild(cell);
+}
+for(let c=0;c<COLS-1;c++){
+const e=document.createElement('div');
+e.className='edge v'+(hasWall('V',r,c)?' wall':'');
+e.style.gridRow=String(r*2+1);
+e.style.gridColumn=String(c*2+2);
+e.onclick=()=>edgeClick(edgeKey('V',r,c));
+boardEl.appendChild(e);
+}
+}
+for(let r=0;r<ROWS-1;r++){
+for(let c=0;c<COLS;c++){
+const e=document.createElement('div');
+e.className='edge h'+(hasWall('H',r,c)?' wall':'');
+e.style.gridRow=String(r*2+2);
+e.style.gridColumn=String(c*2+1);
+e.onclick=()=>edgeClick(edgeKey('H',r,c));
+boardEl.appendChild(e);
+}
+for(let c=0;c<COLS-1;c++){
+const gap=document.createElement('div');
+gap.style.gridRow=String(r*2+2);
+gap.style.gridColumn=String(c*2+2);
+boardEl.appendChild(gap);
+}
+}
+document.getElementById('bluePlayer').classList.toggle('active',turn==='blue');
+document.getElementById('redPlayer').classList.toggle('active',turn==='red');
+document.getElementById('turnText').textContent=turn==='blue'?'Ход синих':'Ход красных';
+}
+function cellClick(r,c){
+if(winner||botBusy||(gameMode==='solo'&&turn!=='blue'))return;
+const current=turn==='blue'?blue:red;
+const other=turn==='blue'?red:blue;
+if(Math.abs(current.r-r)+Math.abs(current.c-c)!==1)return;
+if(other.r===r&&other.c===c)return;
+if(blocked(current.r,current.c,r,c))return;
+current.r=r;current.c=c;
+if(turn==='blue'&&c===0){finish('blue');return}
+if(turn==='red'&&c===COLS-1){finish('red');return}
+nextTurn();
+}
+function edgeClick(key){
+if(winner||botBusy||(gameMode==='solo'&&turn!=='blue'))return;
+if(walls.has(key)){statusEl.textContent='Здесь уже стоит стена!';return}
+walls.add(key);
+if(!hasRoute(blue,'left')||!hasRoute(red,'right')){
+walls.delete(key);
+statusEl.textContent='Нельзя полностью закрыть путь!';
+draw();
+return;
+}
+statusEl.textContent='🧱 Стена установлена!';
+nextTurn();
+}
+function nextTurn(){
+turn=turn==='blue'?'red':'blue';draw();
+if(gameMode==='solo'&&turn==='red'&&!winner){
+botBusy=true;
+statusEl.textContent='🤖 Бот думает...';
+botTimer=setTimeout(botMove,120);
+}else{
+statusEl.textContent=turn==='blue'?'Ход синего игрока.':'Ход красного игрока.';
+}
+}
+function finish(who){
+winner=who;botBusy=false;draw();
+const blueWon=who==='blue';
+document.getElementById('winEmoji').textContent=blueWon?'🏆':'🎉';
+document.getElementById('winTitle').textContent=blueWon?'Синие победили!':'Красные победили!';
+document.getElementById('winMessage').textContent=gameMode==='solo'?(blueWon?'Ты перехитрил бота!':'Бот добрался до своей цели.'):'Отличная партия!';
+document.getElementById('endButtons').style.display='flex';
+document.getElementById('winOverlay').style.display='flex';
+}
+
+/* 300 СТРАТЕГИЙ */
+const strategies=Array.from({length:300},(_,i)=>({
+aggression:((i*37)%300)/299,
+defense:((i*71)%300)/299,
+risk:((i*113)%300)/299,
+wallPreference:((i*53)%300)/299,
+variation:i/299
+}));
+
+function allPossibleWalls(){
+const arr=[];
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS-1;c++)arr.push(edgeKey('V',r,c));
+for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS;c++)arr.push(edgeKey('H',r,c));
+return arr;
+}
+
+/*
+ * Быстрая оценка стен.
+ * Каждая стена проверяется только один раз за ход,
+ * а не повторно для каждой из 300 стратегий.
+ */
+function getWallImpact(key,baseBlue,baseRed){
+walls.add(key);
+const newBlue=distanceToGoal(blue,'left');
+const newRed=distanceToGoal(red,'right');
+walls.delete(key);
+if(newBlue>=999||newRed>=999)return null;
+return {blueGain:newBlue-baseBlue,redCost:newRed-baseRed};
+}
+
+/* БОТ: ОПТИМИЗИРОВАННОЕ ГОЛОСОВАНИЕ СТРАТЕГИЙ */
+function botMove(){
+if(winner||gameMode!=='solo'){
+botBusy=false;
+return;
+}
+
+const difficulty=difficulties[difficultyIndex];
+const baseBlue=distanceToGoal(blue,'left');
+const baseRed=distanceToGoal(red,'right');
+
+const moves=neighbors(red).filter(n=>!(n.r===blue.r&&n.c===blue.c));
+
+if(!moves.length){
+botBusy=false;
+turn='blue';
+draw();
+statusEl.textContent='Твой ход!';
+return;
+}
+
+const activeStrategies=strategies.slice(0,difficulty.strategies);
+
+/*
+ * ШАГ 1. Оцениваем возможные движения один раз.
+ * Дальше стратегии используют готовые расстояния.
+ */
+const moveCandidates=[];
+for(const move of moves){
+const distance=distanceToGoal(move,'right');
+if(distance>=999)continue;
+
+const distanceToBlue=Math.abs(move.r-blue.r)+Math.abs(move.c-blue.c);
+moveCandidates.push({
+pos:move,
+distance,
+progress:baseRed-distance,
+centerBonus:1-Math.abs(move.r-(ROWS-1)/2)/3,
+pressureBonus:1/(1+distanceToBlue)
+});
+}
+
+/*
+ * ШАГ 2. Оцениваем каждую стену один раз.
+ * Отбрасываем стены, которые не мешают синему,
+ * и стены, которые слишком сильно вредят самому боту.
+ */
+const wallCandidates=[];
+const wallKeys=allPossibleWalls();
+
+for(const key of wallKeys){
+if(walls.has(key))continue;
+
+const impact=getWallImpact(key,baseBlue,baseRed);
+if(!impact||impact.blueGain<=0)continue;
+
+const parts=key.split('-');
+const type=parts[0];
+const wr=Number(parts[1]);
+const wc=Number(parts[2]);
+
+const distanceToBlue=Math.abs(wr-blue.r)+Math.abs(wc-blue.c);
+const nearBlueBonus=1/(1+distanceToBlue*.35);
+
+wallCandidates.push({
+key,
+blueGain:impact.blueGain,
+redCost:impact.redCost,
+nearBlueBonus
+});
+}
+
+/*
+ * Оставляем только лучшие стены.
+ * Это резко уменьшает количество вычислений
+ * внутри голосования стратегий.
+ */
+wallCandidates.sort((a,b)=>{
+const scoreA=a.blueGain*2.5-a.redCost*2+a.nearBlueBonus;
+const scoreB=b.blueGain*2.5-b.redCost*2+b.nearBlueBonus;
+return scoreB-scoreA;
+});
+const topWalls=wallCandidates.slice(0,12);
+
+/*
+ * ШАГ 3. Стратегии голосуют за движение или стену.
+ * Расчёты расстояний здесь больше не запускаются.
+ */
+const votes=new Map();
+const chooseWall=Math.random()<difficulty.wallChance;
+
+for(const s of activeStrategies){
+let bestKey=null;
+let bestScore=-Infinity;
+
+/* Голосование за движение */
+for(const candidate of moveCandidates){
+const score=
+candidate.progress*(3+s.aggression*2)+
+candidate.centerBonus*s.defense+
+candidate.pressureBonus*s.risk+
+s.variation*.15+
+(Math.random()-.5)*difficulty.noise;
+
+if(score>bestScore){
+bestScore=score;
+bestKey='M:'+candidate.pos.r+','+candidate.pos.c;
+}
+}
+
+/* Голосование за стену */
+if(chooseWall){
+for(const wall of topWalls){
+const wallScore=
+wall.blueGain*(3+s.defense*3)+
+wall.nearBlueBonus*(1.5+s.aggression)+
+s.wallPreference*1.2-
+wall.redCost*(2+s.risk*2)+
+(Math.random()-.5)*difficulty.noise;
+
+if(wallScore>bestScore+difficulty.wallThreshold){
+bestScore=wallScore;
+bestKey='W:'+wall.key;
+}
+}
+}
+
+if(bestKey)votes.set(bestKey,(votes.get(bestKey)||0)+1);
+}
+
+/*
+ * ШАГ 4. Выбираем победителя голосования.
+ * При равных голосах выбор случайный — бот не повторяет
+ * один и тот же шаблон каждый раз.
+ */
+const ranked=[...votes.entries()].sort((a,b)=>b[1]-a[1]);
+let chosen=null;
+
+if(ranked.length){
+const topCount=ranked[0][1];
+const leaders=ranked.filter(item=>item[1]>=topCount-1);
+chosen=leaders[Math.floor(Math.random()*leaders.length)][0];
+}
+
+/* Запасной вариант — лучшее движение */
+if(!chosen){
+moveCandidates.sort((a,b)=>a.distance-b.distance);
+const fallback=moveCandidates[0];
+chosen='M:'+fallback.pos.r+','+fallback.pos.c;
+}
+
+/* Выполняем ровно одно действие за ход */
+if(chosen.startsWith('W:')){
+const key=chosen.slice(2);
+
+if(!walls.has(key)){
+walls.add(key);
+
+/* Контроль маршрутов перед окончательной установкой */
+if(hasRoute(blue,'left')&&hasRoute(red,'right')){
+botBusy=false;
+turn='blue';
+draw();
+statusEl.textContent='🧱🔴 Бот поставил стену! Твой ход!';
+return;
+}
+
+walls.delete(key);
+}
+}
+
+/* Если стену поставить не получилось — двигаемся */
+if(chosen.startsWith('M:')){
+const [r,c]=chosen.slice(2).split(',').map(Number);
+red={r,c};
+}else{
+moveCandidates.sort((a,b)=>a.distance-b.distance);
+const fallback=moveCandidates[0];
+red={r:fallback.pos.r,c:fallback.pos.c};
+}
+
+if(red.c===COLS-1){
+botBusy=false;
+finish('red');
+return;
+}
+
+botBusy=false;
+turn='blue';
+draw();
+statusEl.textContent='🔴 Бот передвинулся. Твой ход!';
+}
+
+/* АНИМИРОВАННЫЙ ФОН С БОТАМИ */
+const canvas=document.getElementById('menuCanvas');
+const ctx=canvas.getContext('2d');
+let particles=[],demoClock=0;
+let demoBlue={r:2,c:5},demoRed={r:3,c:1};
+
+function resizeCanvas(){
+canvas.width=innerWidth;
+canvas.height=innerHeight;
+particles=Array.from({length:90},()=>({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*2+1,
+v:Math.random()*.5+.1,
+a:Math.random()*.45+.1
+}));
+}
+function drawMenuBattle(){
+const w=canvas.width,h=canvas.height;
+ctx.clearRect(0,0,w,h);
+
+if(settings.animations){
+particles.forEach(p=>{
+p.y-=p.v;
+if(p.y<0){p.y=h;p.x=Math.random()*w}
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fillStyle=`rgba(120,170,255,${p.a})`;
+ctx.fill();
+});
+}
+
+const cell=Math.min(w/12,h/8,75),gap=cell*.09;
+const boardW=7*cell+6*gap,boardH=6*cell+5*gap;
+const sx=(w-boardW)/2,sy=(h-boardH)/2;
+
+ctx.save();
+ctx.globalAlpha=.72;
+for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+const x=sx+c*(cell+gap),y=sy+r*(cell+gap);
+ctx.fillStyle='#2d416c';
+ctx.beginPath();
+ctx.roundRect(x,y,cell,cell,7);
+ctx.fill();
+ctx.strokeStyle='#7891bd55';
+ctx.stroke();
+}
+
+[[1,1,'v'],[2,3,'h'],[3,4,'v'],[4,2,'h'],[1,5,'h'],[3,1,'v']].forEach(([r,c,t])=>{
+ctx.fillStyle='#ffbd48';
+ctx.shadowColor='#ffbd48';
+ctx.shadowBlur=12;
+if(t==='v')ctx.fillRect(sx+c*(cell+gap)+cell,sy+r*(cell+gap),gap,cell);
+else ctx.fillRect(sx+c*(cell+gap),sy+r*(cell+gap)+cell,cell,gap);
+ctx.shadowBlur=0;
+});
+
+demoClock++;
+if(settings.animations&&demoClock%38===0){
+const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+const d1=dirs[Math.floor(Math.random()*4)],d2=dirs[Math.floor(Math.random()*4)];
+demoBlue.r=Math.max(0,Math.min(5,demoBlue.r+d1[0]));
+demoBlue.c=Math.max(0,Math.min(6,demoBlue.c+d1[1]));
+demoRed.r=Math.max(0,Math.min(5,demoRed.r+d2[0]));
+demoRed.c=Math.max(0,Math.min(6,demoRed.c+d2[1]));
+if(demoBlue.c===demoRed.c&&demoBlue.r===demoRed.r)demoRed.c=0;
+}
+
+[[demoBlue,'#39aaff'],[demoRed,'#ff5775']].forEach(([p,color])=>{
+const x=sx+p.c*(cell+gap)+cell/2,y=sy+p.r*(cell+gap)+cell/2;
+ctx.shadowColor=color;
+ctx.shadowBlur=22;
+ctx.fillStyle=color;
+ctx.beginPath();
+ctx.arc(x,y,cell*.3,0,Math.PI*2);
+ctx.fill();
+ctx.shadowBlur=0;
+ctx.fillStyle='#ffffff88';
+ctx.beginPath();
+ctx.arc(x-cell*.08,y-cell*.1,cell*.09,0,Math.PI*2);
+ctx.fill();
+});
+ctx.restore();
+requestAnimationFrame(drawMenuBattle);
+}
+addEventListener('resize',resizeCanvas);
+resizeCanvas();
+drawMenuBattle();
+</script>
+</body>
+</html>
